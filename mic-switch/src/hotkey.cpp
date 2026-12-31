@@ -180,17 +180,63 @@ struct DlgState {
     int pendingMods = 0;
     bool recording = false;
     bool recAppsDown = false;
+    HWND lblTitle = nullptr;
     HWND chkEnabled = nullptr;
+    HWND lblKey = nullptr;
     HWND txtKey = nullptr;
     HWND btnRecord = nullptr;
+    HWND btnClear = nullptr;
     HWND chkAutoStart = nullptr;
     HWND lblHint = nullptr;
     HWND lblStatus = nullptr;
+    HWND btnSave = nullptr;
+    HWND btnClose = nullptr;
     HFONT font = nullptr;
     HFONT fontBold = nullptr;
     HFONT fontSmall = nullptr;
+    float scale = 1.0f;
     bool done = false;
+    int S(int px) const { return int(px * scale + 0.5f); }
 };
+
+void layoutDlg(DlgState* st, HWND hwnd) {
+    RECT rc{};
+    GetClientRect(hwnd, &rc);
+    int cw = rc.right - rc.left;
+    int ch = rc.bottom - rc.top;
+    int pad = st->S(24);
+    int inner = std::max(st->S(420), cw - pad * 2);
+
+    MoveWindow(st->lblTitle, pad, st->S(18), inner, st->S(28), TRUE);
+    MoveWindow(st->chkEnabled, pad, st->S(54), inner, st->S(28), TRUE);
+
+    int keyY = st->S(96);
+    int lblKeyW = st->S(84);
+    int btnRecW = st->S(100);
+    int btnClrW = st->S(72);
+    int gap = st->S(10);
+    int editW = std::max(st->S(160), inner - lblKeyW - btnRecW - btnClrW - gap * 3);
+    int rowH = st->S(34);
+    MoveWindow(st->lblKey, pad, keyY + st->S(5), lblKeyW, st->S(26), TRUE);
+    MoveWindow(st->txtKey, pad + lblKeyW + gap, keyY, editW, rowH, TRUE);
+    MoveWindow(st->btnRecord, pad + lblKeyW + gap + editW + gap, keyY - st->S(1), btnRecW, rowH + st->S(2), TRUE);
+    MoveWindow(st->btnClear, pad + lblKeyW + gap + editW + gap + btnRecW + gap, keyY - st->S(1), btnClrW, rowH + st->S(2), TRUE);
+
+    int hintY = keyY + rowH + st->S(12);
+    int bottomBtnY = std::max(hintY + st->S(110), ch - pad - st->S(38));
+    int statusY = bottomBtnY - st->S(32);
+    int autoY = statusY - st->S(34);
+    int hintH = std::max(st->S(38), autoY - hintY - st->S(8));
+
+    MoveWindow(st->lblHint, pad, hintY, inner, hintH, TRUE);
+    MoveWindow(st->chkAutoStart, pad, autoY, inner, st->S(26), TRUE);
+    MoveWindow(st->lblStatus, pad, statusY, inner, st->S(24), TRUE);
+
+    int bCloseW = st->S(92);
+    int bSaveW = st->S(124);
+    MoveWindow(st->btnClose, cw - pad - bCloseW, bottomBtnY, bCloseW, st->S(38), TRUE);
+    MoveWindow(st->btnSave, cw - pad - bCloseW - gap - bSaveW, bottomBtnY, bSaveW, st->S(38), TRUE);
+}
 
 void refreshDlgStatus(DlgState* st) {
     bool running = isDaemonRunning(st->spec);
@@ -206,50 +252,62 @@ LRESULT CALLBACK dlgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         auto* cs = reinterpret_cast<CREATESTRUCTW*>(lp);
         st = static_cast<DlgState*>(cs->lpCreateParams);
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(st));
-        st->font = CreateFontW(-14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Microsoft YaHei UI");
-        st->fontBold = CreateFontW(-16, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Microsoft YaHei UI");
-        st->fontSmall = CreateFontW(-12, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Microsoft YaHei UI");
+        st->font = CreateFontW(-st->S(14), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Microsoft YaHei UI");
+        st->fontBold = CreateFontW(-st->S(17), 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Microsoft YaHei UI");
+        st->fontSmall = CreateFontW(-st->S(12), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Microsoft YaHei UI");
 
-        HWND t = CreateWindowExW(0, L"STATIC", L"全局快捷键绑定（可选 · 默认关闭）", WS_CHILD | WS_VISIBLE, 22, 16, 396, 26, hwnd, nullptr, nullptr, nullptr);
-        SendMessageW(t, WM_SETFONT, WPARAM(st->fontBold), TRUE);
+        st->lblTitle = CreateWindowExW(0, L"STATIC", L"全局快捷键绑定（可选 · 默认关闭）", WS_CHILD | WS_VISIBLE, 0, 0, 10, 10, hwnd, nullptr, nullptr, nullptr);
+        SendMessageW(st->lblTitle, WM_SETFONT, WPARAM(st->fontBold), TRUE);
 
-        st->chkEnabled = CreateWindowExW(0, L"BUTTON", L"启用后台快捷键监听（关闭后零内存/CPU 占用，宏调用不受影响）",
-            WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, 22, 50, 404, 24, hwnd, HMENU(kIdChkEnabled), nullptr, nullptr);
+        st->chkEnabled = CreateWindowExW(0, L"BUTTON", L"启用后台快捷键监听（关闭后零内存 / CPU 占用，宏调用不受影响）",
+            WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, 0, 0, 10, 10, hwnd, HMENU(kIdChkEnabled), nullptr, nullptr);
         SendMessageW(st->chkEnabled, WM_SETFONT, WPARAM(st->font), TRUE);
         SendMessageW(st->chkEnabled, BM_SETCHECK, st->cfg.enabled ? BST_CHECKED : BST_UNCHECKED, 0);
 
-        HWND lk = CreateWindowExW(0, L"STATIC", L"触发按键：", WS_CHILD | WS_VISIBLE, 22, 90, 74, 24, hwnd, nullptr, nullptr, nullptr);
-        SendMessageW(lk, WM_SETFONT, WPARAM(st->font), TRUE);
+        st->lblKey = CreateWindowExW(0, L"STATIC", L"触发按键：", WS_CHILD | WS_VISIBLE, 0, 0, 10, 10, hwnd, nullptr, nullptr, nullptr);
+        SendMessageW(st->lblKey, WM_SETFONT, WPARAM(st->font), TRUE);
 
         st->txtKey = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", formatHotkey(st->pendingVk, st->pendingMods).c_str(),
-            WS_CHILD | WS_VISIBLE | ES_READONLY | ES_CENTER, 98, 86, 192, 28, hwnd, HMENU(kIdTxtKey), nullptr, nullptr);
+            WS_CHILD | WS_VISIBLE | ES_READONLY | ES_CENTER, 0, 0, 10, 10, hwnd, HMENU(kIdTxtKey), nullptr, nullptr);
         SendMessageW(st->txtKey, WM_SETFONT, WPARAM(st->font), TRUE);
 
-        st->btnRecord = CreateWindowExW(0, L"BUTTON", L"点击录制", WS_CHILD | WS_VISIBLE, 298, 85, 76, 30, hwnd, HMENU(kIdBtnRecord), nullptr, nullptr);
+        st->btnRecord = CreateWindowExW(0, L"BUTTON", L"点击录制", WS_CHILD | WS_VISIBLE, 0, 0, 10, 10, hwnd, HMENU(kIdBtnRecord), nullptr, nullptr);
         SendMessageW(st->btnRecord, WM_SETFONT, WPARAM(st->font), TRUE);
 
-        HWND bc = CreateWindowExW(0, L"BUTTON", L"清除", WS_CHILD | WS_VISIBLE, 380, 85, 48, 30, hwnd, HMENU(kIdBtnClear), nullptr, nullptr);
-        SendMessageW(bc, WM_SETFONT, WPARAM(st->font), TRUE);
+        st->btnClear = CreateWindowExW(0, L"BUTTON", L"清除", WS_CHILD | WS_VISIBLE, 0, 0, 10, 10, hwnd, HMENU(kIdBtnClear), nullptr, nullptr);
+        SendMessageW(st->btnClear, WM_SETFONT, WPARAM(st->font), TRUE);
 
-        st->lblHint = CreateWindowExW(0, L"STATIC", L"单键允许除纯字母/数字外所有按键（如 Menu、F9、Pause）；组合键不限。",
-            WS_CHILD | WS_VISIBLE, 22, 124, 404, 38, hwnd, HMENU(kIdLblHint), nullptr, nullptr);
+        st->lblHint = CreateWindowExW(0, L"STATIC", L"单键允许除纯字母 / 数字外所有按键（如 Menu、F9、Pause）；组合键（含 Ctrl / Alt / Shift / Win / Menu）不限。",
+            WS_CHILD | WS_VISIBLE, 0, 0, 10, 10, hwnd, HMENU(kIdLblHint), nullptr, nullptr);
         SendMessageW(st->lblHint, WM_SETFONT, WPARAM(st->fontSmall), TRUE);
 
         st->chkAutoStart = CreateWindowExW(0, L"BUTTON", L"开机自动启动快捷键监听（仅在启用快捷键时生效）",
-            WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, 22, 170, 404, 24, hwnd, HMENU(kIdChkAutoStart), nullptr, nullptr);
+            WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, 0, 0, 10, 10, hwnd, HMENU(kIdChkAutoStart), nullptr, nullptr);
         SendMessageW(st->chkAutoStart, WM_SETFONT, WPARAM(st->font), TRUE);
         SendMessageW(st->chkAutoStart, BM_SETCHECK, st->cfg.autoStart ? BST_CHECKED : BST_UNCHECKED, 0);
 
-        st->lblStatus = CreateWindowExW(0, L"STATIC", L"", WS_CHILD | WS_VISIBLE, 22, 202, 404, 22, hwnd, HMENU(kIdLblStatus), nullptr, nullptr);
+        st->lblStatus = CreateWindowExW(0, L"STATIC", L"", WS_CHILD | WS_VISIBLE, 0, 0, 10, 10, hwnd, HMENU(kIdLblStatus), nullptr, nullptr);
         SendMessageW(st->lblStatus, WM_SETFONT, WPARAM(st->fontSmall), TRUE);
 
-        HWND bs = CreateWindowExW(0, L"BUTTON", L"保存并应用", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON, 234, 236, 102, 32, hwnd, HMENU(kIdBtnSave), nullptr, nullptr);
-        SendMessageW(bs, WM_SETFONT, WPARAM(st->font), TRUE);
+        st->btnSave = CreateWindowExW(0, L"BUTTON", L"保存并应用", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON, 0, 0, 10, 10, hwnd, HMENU(kIdBtnSave), nullptr, nullptr);
+        SendMessageW(st->btnSave, WM_SETFONT, WPARAM(st->font), TRUE);
 
-        HWND bcl = CreateWindowExW(0, L"BUTTON", L"关闭", WS_CHILD | WS_VISIBLE, 344, 236, 84, 32, hwnd, HMENU(kIdBtnClose), nullptr, nullptr);
-        SendMessageW(bcl, WM_SETFONT, WPARAM(st->font), TRUE);
+        st->btnClose = CreateWindowExW(0, L"BUTTON", L"关闭", WS_CHILD | WS_VISIBLE, 0, 0, 10, 10, hwnd, HMENU(kIdBtnClose), nullptr, nullptr);
+        SendMessageW(st->btnClose, WM_SETFONT, WPARAM(st->font), TRUE);
 
+        layoutDlg(st, hwnd);
         refreshDlgStatus(st);
+        return 0;
+    }
+    case WM_SIZE:
+        if (st) layoutDlg(st, hwnd);
+        return 0;
+    case WM_GETMINMAXINFO: {
+        auto* mmi = reinterpret_cast<MINMAXINFO*>(lp);
+        if (st) {
+            mmi->ptMinTrackSize.x = st->S(560);
+            mmi->ptMinTrackSize.y = st->S(340);
+        }
         return 0;
     }
     case WM_COMMAND: {
@@ -498,9 +556,20 @@ void showSettingsDialog(HWND owner, const AppSpec& spec) {
     st.cfg = loadConfig();
     st.pendingVk = st.cfg.vkCode;
     st.pendingMods = st.cfg.modifiers;
+    UINT dpi = 96;
+    if (owner) {
+        HMODULE u32 = GetModuleHandleW(L"user32.dll");
+        if (u32) {
+            using GetDpiForWindowFn = UINT (WINAPI*)(HWND);
+            auto fn = reinterpret_cast<GetDpiForWindowFn>(GetProcAddress(u32, "GetDpiForWindow"));
+            if (fn) dpi = fn(owner);
+        }
+    }
+    st.scale = std::max(1.0f, dpi / 96.0f);
 
-    RECT wr{0, 0, 450, 286};
-    AdjustWindowRectEx(&wr, WS_CAPTION | WS_SYSMENU, FALSE, WS_EX_DLGMODALFRAME);
+    DWORD style = WS_OVERLAPPEDWINDOW | WS_VISIBLE;
+    RECT wr{0, 0, st.S(640), st.S(360)};
+    AdjustWindowRectEx(&wr, style, FALSE, 0);
     int w = wr.right - wr.left;
     int h = wr.bottom - wr.top;
     RECT pr{};
@@ -508,8 +577,8 @@ void showSettingsDialog(HWND owner, const AppSpec& spec) {
     int x = pr.left + ((pr.right - pr.left) - w) / 2;
     int y = pr.top + ((pr.bottom - pr.top) - h) / 2;
 
-    HWND dlg = CreateWindowExW(WS_EX_DLGMODALFRAME, kCls, spec.windowTitle,
-        WS_CAPTION | WS_SYSMENU | WS_VISIBLE, x, y, w, h, owner, nullptr, GetModuleHandleW(nullptr), &st);
+    HWND dlg = CreateWindowExW(0, kCls, spec.windowTitle,
+        style, x, y, w, h, owner, nullptr, GetModuleHandleW(nullptr), &st);
     if (!dlg) return;
 
     EnableWindow(owner, FALSE);
