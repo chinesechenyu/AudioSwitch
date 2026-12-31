@@ -7,47 +7,70 @@
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![Release](https://img.shields.io/github/v/release/chinesechenyu/AudioSwitch)
 
-Pure **C++17 native Windows** utilities for one-click cycling of default audio output devices (headphones/speakers) and input devices (microphones), plus instant mic mute/unmute. Designed for **gaming and macro decks with zero background daemon**.
+Pure **C++17 native Windows** utilities for one-click cycling of default audio output devices (headphones/speakers) and input devices (microphones), plus instant mic mute/unmute. **Zero background daemon, anti-cheat safe.**
 
 ---
 
-## Highlights
-
-- **Two isolated modules**:
-  - `audio-output/`: Cycles default playback & communication devices with per-device OSD colors, custom sound cues, and live volume bar.
-  - `mic-switch/`: Cycles default recording/communication mics + **one-click mute/unmute** (optionally mutes all online mics in the cycle list to prevent accidental hot-micing).
-- **Zero idle footprint & anti-cheat safe**: 0 processes, 0% CPU, 0 MB RAM when idle. The OSD uses a pure CPU GDI+ click-through, non-activating window — no D3D/GPU hook, no game injection.
-- **Secondary-monitor OSD & auto theme**: Automatically prefers your secondary display, supports drag-to-position, and follows Windows Light/Dark mode.
-- **Distinct audio feedback**: Built-in presets plus WAV/MP3/M4A/FLAC import; mic mute/unmute plays distinct descending/ascending tones.
-
-## UI Preview & Macro Icons
+## UI Overview
 
 | Playback Device Switcher | Mic Switcher & Mute Toggle |
 | :---: | :---: |
 | ![Audio Switch Config](./docs/screenshots/ui-audio-config.png) | ![Mic Switch Config](./docs/screenshots/ui-mic-config.png) |
 
+## Feature Breakdown
+
+### Module 1: Audio Output Switcher (udio-output/)
+
+#### 1. Device Cycle, Aliases & Per-Device OSD Colors
+
+![Audio cycle list](./docs/screenshots/audio-cycle.png)
+
+- Check the speakers/headsets to include and reorder them with Move Up / Down.
+- Assign short aliases and unique OSD background colors per device.
+- Configure built-in presets or custom WAV/MP3/M4A/FLAC cues, wake-buffer delay, secondary-screen OSD placement, and automatic Windows Light/Dark theme.
+
+#### 2. One-Click Macro Binding & Preview
+
+![Audio macro binding](./docs/screenshots/audio-macro.png)
+
+- Copy the 一键切换音频.exe path straight into Stream Deck, Ulanzi Studio, or any hotkey tool, and preview the full OSD + sound effect instantly.
+
+---
+
+### Module 2: Microphone Switcher & Mute Toggle (mic-switch/)
+
+#### 1. Mic Cycle List with Offline Preservation
+
+![Mic cycle list](./docs/screenshots/mic-cycle.png)
+
+- Live badges show Default, Online, and Offline (preserved) so unplugging a wireless headset or controller never breaks your cycle order.
+
+#### 2. Sync-Mute All Online Mics & Dual Macro Binding
+
+![Mic sync mute and macro](./docs/screenshots/mic-mute-macro.png)
+
+- **Sync-mute toggle**: Optionally mute/unmute *every* online microphone in the cycle list at once so you never accidentally hot-mic.
+- **Distinct mute/unmute chimes**: Plays a descending tone when muting and an ascending tone when unmuting.
+- **Separate paths**: Copy 一键切换麦克风.exe and 一键静音麦克风.exe directly to adjacent macro keys.
+
+---
+
+## Macro Icons
+
 <p align="left">
-  <img src="./audio-output/宏键图标-透明背景.png" width="72" alt="Audio Switch Icon" />
-  <img src="./mic-switch/宏键图标-切换麦克风-透明背景.png" width="72" alt="Mic Switch Icon" />
-  <img src="./mic-switch/宏键图标-静音麦克风-透明背景.png" width="72" alt="Mic Mute Icon" />
+  <img src="./audio-output/宏键图标-透明背景.png" width="76" alt="Audio Switch Icon" />
+  <img src="./mic-switch/宏键图标-切换麦克风-透明背景.png" width="76" alt="Mic Switch Icon" />
+  <img src="./mic-switch/宏键图标-静音麦克风-透明背景.png" width="76" alt="Mic Mute Icon" />
 </p>
 
-## Repository Structure
+## Download & Build
 
-| Folder | Description |
-| --- | --- |
-| `audio-output/` | Playback device switcher (v2) source, resources, tests, and `build.ps1` |
-| `mic-switch/` | Microphone switcher & mute toggle source, resources, tests, and `build.ps1` |
-| `docs/` | Detailed Chinese guides |
+Download prebuilt binaries from **[Releases](https://github.com/chinesechenyu/AudioSwitch/releases)**, or compile and run unit tests:
 
-## Quick Start & Build
-
-Download prebuilt binaries from **[Releases](https://github.com/chinesechenyu/AudioSwitch/releases)**, or compile and run unit tests with PowerShell:
-
-```powershell
+`powershell
 powershell -ExecutionPolicy Bypass -File .\audio-output\build.ps1
 powershell -ExecutionPolicy Bypass -File .\mic-switch\build.ps1
-```
+`
 
 ## License
 
