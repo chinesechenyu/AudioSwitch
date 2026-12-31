@@ -37,7 +37,7 @@ $coreLibs = @('-lole32', '-luuid', '-lwinmm', '-lshell32', '-lgdi32', '-lgdiplus
 
 Write-Host '[1/6] Compiling core objects...'
 $objs = @()
-foreach ($name in @('config', 'cycle', 'audio', 'monitor', 'osd')) {
+foreach ($name in @('config', 'cycle', 'audio', 'monitor', 'osd', 'hotkey')) {
     $obj = Join-Path $workBuild "$name.o"
     & $cxx @flags '-c' (Join-Path $workSrc "$name.cpp") '-o' $obj
     if ($LASTEXITCODE -ne 0) { throw "Compile failed: $name.cpp" }

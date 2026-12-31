@@ -1,4 +1,5 @@
 #include "core.h"
+#include "hotkey.h"
 #include <shellapi.h>
 #include <algorithm>
 #include <atomic>
@@ -331,6 +332,8 @@ DWORD WINAPI worker(void* raw) {
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
     bool debug = false;
+    bool hkDaemon = false;
+    bool hkStop = false;
 #ifdef MIC_DEFAULT_MUTE_MODE
     bool toggleMute = true;
 #else
@@ -342,8 +345,16 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         for (int i = 1; i < argc; ++i) {
             if (lstrcmpW(args[i], L"--debug") == 0) debug = true;
             else if (lstrcmpW(args[i], L"--toggle-mute") == 0) toggleMute = true;
+            else if (lstrcmpW(args[i], L"--hotkey-daemon") == 0) hkDaemon = true;
+            else if (lstrcmpW(args[i], L"--hotkey-stop") == 0) hkStop = true;
         }
         LocalFree(args);
+    }
+    if (hkDaemon || hkStop) {
+        sds::hotkey::AppSpec spec{L"AudioSwitchMic", L"AudioSwitchMicHotkey",
+                                  L"麦克风切换 全局快捷键设置", L"一键切换麦克风.exe", L""};
+        if (hkStop) { sds::hotkey::stopDaemon(spec); sds::hotkey::setAutoStart(spec, false); return 0; }
+        return sds::hotkey::runDaemon(spec);
     }
 
     RunContext context;

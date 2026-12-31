@@ -1,4 +1,5 @@
 #include "core.h"
+#include "hotkey.h"
 #include <objidl.h>
 #include <gdiplus.h>
 #include <commdlg.h>
@@ -218,7 +219,8 @@ enum HitId {
     HIT_EDIT_BODY = 37,
     HIT_OSD_DRAG_PICK = 38,
     HIT_BTN_PREVIEW_ALL = 40,
-    HIT_BTN_SWITCH_NOW = 41
+    HIT_BTN_SWITCH_NOW = 41,
+    HIT_BTN_HOTKEY = 42
 };
 
 // Lightweight modal dialog for editing text / alias (full Chinese IME support!)
@@ -1266,6 +1268,23 @@ struct App {
             g.DrawString(navSubs[i], -1, &fSmall, Gdiplus::RectF(nr.X + 16.0f * s, nr.Y + 27.0f * s, nr.Width - 22.0f * s, 16.0f * s), &sfL, &bSecondary);
         }
 
+        // Sidebar Hotkey button
+        {
+            sds::hotkey::AppSpec hkSpec{L"AudioSwitchOutput", L"AudioSwitchOutputHotkey",
+                                        L"AudioSwitch 全局快捷键设置", L"一键切换音频.exe", L""};
+            bool hkRunning = sds::hotkey::isDaemonRunning(hkSpec);
+            sds::hotkey::HotkeyConfig hkCfg = sds::hotkey::loadConfig();
+            Gdiplus::RectF hkr(12.0f * s, (78.0f + 3 * 58.0f) * s, sideW - 24.0f * s, 50.0f * s);
+            hits.push_back({HIT_BTN_HOTKEY, 0, hkr, true});
+            bool hovered = (hoverId == HIT_BTN_HOTKEY);
+            if (hovered) fillRoundRect(g, hkr, 9.0f * s, pal.rowHover);
+            strokeRoundRect(g, hkr, 9.0f * s, hkRunning ? pal.accent : pal.cardBorder, 1.0f);
+            Gdiplus::SolidBrush titleB(hkRunning ? pal.accent : pal.textPrimary);
+            g.DrawString(L"全局快捷键", -1, &fCardTitle, Gdiplus::RectF(hkr.X + 16.0f * s, hkr.Y + 7.0f * s, hkr.Width - 22.0f * s, 20.0f * s), &sfL, &titleB);
+            std::wstring sub = hkRunning ? (L"监听中 · " + sds::hotkey::formatHotkey(hkCfg.vkCode, hkCfg.modifiers)) : L"默认关闭 · 点击绑定";
+            g.DrawString(sub.c_str(), -1, &fSmall, Gdiplus::RectF(hkr.X + 16.0f * s, hkr.Y + 27.0f * s, hkr.Width - 22.0f * s, 16.0f * s), &sfEllipsis, &bSecondary);
+        }
+
         // Sidebar footer summary pill
         {
             std::vector<sds::DeviceEntry> entries;
@@ -1819,6 +1838,13 @@ struct App {
         case HIT_BTN_PREVIEW_ALL:
             startPreview(true, true);
             break;
+        case HIT_BTN_HOTKEY: {
+            sds::hotkey::AppSpec hkSpec{L"AudioSwitchOutput", L"AudioSwitchOutputHotkey",
+                                        L"AudioSwitch 全局快捷键设置", L"一键切换音频.exe", L""};
+            sds::hotkey::showSettingsDialog(window, hkSpec);
+            redraw();
+            break;
+        }
         case HIT_BTN_SWITCH_NOW:
             runRealSwitchTest();
             break;

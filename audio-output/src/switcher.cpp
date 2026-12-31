@@ -1,4 +1,5 @@
 #include "core.h"
+#include "hotkey.h"
 #include <shellapi.h>
 #include <algorithm>
 #include <atomic>
@@ -268,13 +269,23 @@ DWORD WINAPI worker(void* raw) {
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
     bool debug = false;
+    bool hkDaemon = false;
+    bool hkStop = false;
     int argc = 0;
     LPWSTR* args = CommandLineToArgvW(GetCommandLineW(), &argc);
     if (args) {
         for (int i = 1; i < argc; ++i) {
             if (lstrcmpW(args[i], L"--debug") == 0) debug = true;
+            else if (lstrcmpW(args[i], L"--hotkey-daemon") == 0) hkDaemon = true;
+            else if (lstrcmpW(args[i], L"--hotkey-stop") == 0) hkStop = true;
         }
         LocalFree(args);
+    }
+    if (hkDaemon || hkStop) {
+        sds::hotkey::AppSpec spec{L"AudioSwitchOutput", L"AudioSwitchOutputHotkey",
+                                  L"AudioSwitch 全局快捷键设置", L"一键切换音频.exe", L""};
+        if (hkStop) { sds::hotkey::stopDaemon(spec); sds::hotkey::setAutoStart(spec, false); return 0; }
+        return sds::hotkey::runDaemon(spec);
     }
 
     RunContext context;
